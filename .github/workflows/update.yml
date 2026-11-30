@@ -20,15 +20,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  update:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -51,11 +48,23 @@ jobs:
           git config user.name "unclaimed-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site/data/lots.json
-          git diff --cached --quiet || git commit -m "Update lots from GSA API" && git push || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Update lots from GSA API"
+            git pull --rebase origin main && git push || echo "Could not save data to the repository this time; the site is still updated."
+          fi
 
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
