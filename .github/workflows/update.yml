@@ -1,0 +1,61 @@
+# Refreshes the board from the GSA Auctions API and publishes the site.
+# Runs every 30 minutes, on every push to main, and when started by hand
+# (Actions tab -> "Update board" -> Run workflow).
+name: Update board
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update-board
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch lots from the GSA API
+        id: fetch
+        continue-on-error: true
+        env:
+          GSA_API_KEY: ${{ secrets.GSA_API_KEY }}
+        run: python3 scripts/fetch_gsa.py /tmp/gsa.json
+
+      - name: Value every lot and build the data file
+        if: steps.fetch.outcome == 'success'
+        run: |
+          cd scripts
+          python3 gsa_build.py /tmp/gsa.json ../site/data/lots.json
+
+      - name: Save the new data to the repository
+        if: steps.fetch.outcome == 'success'
+        run: |
+          git config user.name "unclaimed-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data/lots.json
+          git diff --cached --quiet || git commit -m "Update lots from GSA API" && git push || true
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
