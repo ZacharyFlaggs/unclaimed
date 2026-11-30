@@ -6,7 +6,7 @@ The API answers with a redirect to a JSON file of all active and preview lots.
 Rows are saved with the field names gsa_build.py expects. Lot descriptions are
 stripped of HTML here; gsa_build.py later removes emails and phone numbers.
 """
-import html, json, os, re, sys, urllib.request
+import datetime, email.utils, html, json, os, re, sys, urllib.request
 
 API = "https://api.gsa.gov/assets/gsaauctions/v2/auctions?api_key={key}&format=JSON"
 
@@ -23,6 +23,7 @@ def main(out):
         sys.exit("GSA_API_KEY is not set. Add it as a repository secret (see README).")
     req = urllib.request.Request(API.format(key=key), headers={"User-Agent": "unclaimed-board/1.0", "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=120) as r:
+        feed_time = r.headers.get("Last-Modified")  # when GSA last regenerated its feed file
         data = json.load(r)
     rows = data.get("Results", data) if isinstance(data, dict) else data
     keep = [{
@@ -34,8 +35,13 @@ def main(out):
     } for r in rows]
     if len(keep) < 10:
         sys.exit(f"The API returned only {len(keep)} lots; keeping the previous data.")
-    json.dump(keep, open(out, "w"))
-    print(f"fetched {len(keep)} lots")
+    if feed_time:
+        try:
+            feed_time = email.utils.parsedate_to_datetime(feed_time).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        except (TypeError, ValueError):
+            feed_time = None
+    json.dump({"feedUpdated": feed_time, "rows": keep}, open(out, "w"))
+    print(f"fetched {len(keep)} lots; GSA feed last updated {feed_time or 'unknown'}")
 
 
 if __name__ == "__main__":

@@ -1,27 +1,32 @@
 # Refreshes the board from the GSA Auctions API and publishes the site.
-# Runs every 30 minutes, on every push to main, and when started by hand
+# Runs every 5 minutes (GitHub's shortest schedule; busy times can delay a run),
+# on every push to main, and when started by hand
 # (Actions tab -> "Update board" -> Run workflow).
+# The open page re-checks for new data every minute, so changes show up
+# without reloading.
 name: Update board
 
 on:
   schedule:
-    - cron: "7,37 * * * *"
+    - cron: "*/5 * * * *"
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
 concurrency:
   group: update-board
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.fetch.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -42,25 +47,19 @@ jobs:
           cd scripts
           python3 gsa_build.py /tmp/gsa.json ../site/data/lots.json
 
-      - name: Save the new data to the repository
-        if: steps.fetch.outcome == 'success'
-        run: |
-          git config user.name "unclaimed-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data/lots.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update lots from GSA API"
-            git pull --rebase origin main && git push || echo "Could not save data to the repository this time; the site is still updated."
-          fi
-
       - uses: actions/configure-pages@v5
+        if: steps.fetch.outcome == 'success'
 
       - uses: actions/upload-pages-artifact@v4
+        if: steps.fetch.outcome == 'success'
         with:
           path: site
 
+  # Publishes only when fresh data was fetched, so a GSA outage never replaces
+  # the live board with older data.
   deploy:
     needs: build
+    if: needs.build.outputs.ok == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

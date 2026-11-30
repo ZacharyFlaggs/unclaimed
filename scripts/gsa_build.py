@@ -25,7 +25,8 @@ def tidy_title(t):
     return t
 
 def main(src, out):
-    rows = json.load(open(src))
+    raw = json.load(open(src))
+    rows, feed_updated = (raw["rows"], raw.get("feedUpdated")) if isinstance(raw, dict) else (raw, None)
     lots = []
     for r in rows:
         status = (r.get('status') or '').strip().lower()
@@ -58,7 +59,7 @@ def main(src, out):
         if re.search(r"\bship(ping)? (is )?available|will ship|seller will ship", desc, re.I): l['ship'] = 'available'
         lots.append(l)
     lots.sort(key=lambda l: (l['closes'], l['id']))
-    json.dump({'scrapedAt': NOW.strftime('%Y-%m-%dT%H:%M:%SZ'), 'source': 'GSA Auctions API (api.gsa.gov)', 'lots': lots},
+    json.dump({'scrapedAt': NOW.strftime('%Y-%m-%dT%H:%M:%SZ'), 'feedUpdated': feed_updated, 'source': 'GSA Auctions API (api.gsa.gov)', 'lots': lots},
               open(out, 'w'), separators=(',', ':'))
     from collections import Counter
     print(len(lots), Counter(l['status'] for l in lots), Counter(l['cat'] for l in lots).most_common(9))
