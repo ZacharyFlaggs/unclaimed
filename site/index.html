@@ -348,7 +348,7 @@ function detailRow(l){
       </dl>
       ${l.summary?`<p class="excerpt">${esc(l.summary)}</p>`:''}
       <div class="actions">
-        <a class="btn solid" href="${esc(l.url)}" target="_blank" rel="noopener">Open on GSA Auctions</a>
+        <a class="btn solid" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open on GSA Auctions</a>
         <form class="actions" data-watch="${l.id}" style="margin:0"><span class="money">$<input type="number" min="1" inputmode="numeric" aria-label="Watch up to" value="${w0?w0.max:(l.hasBid?Math.ceil(l.bid*1.2):'')}" placeholder="max"></span><button class="btn">${w0?'Update watch':'Watch'}</button></form>
       </div>
     </section></div></td></tr>`;
