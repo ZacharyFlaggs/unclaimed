@@ -34,10 +34,27 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px s
 @keyframes fNew{from{background:rgba(167,139,250,.30)}to{background:transparent}}
 td.f-up{animation:fUp 3s ease-out}td.f-dn{animation:fDn 3s ease-out}tr.f-new td{animation:fNew 4s ease-out}
 @media (prefers-reduced-motion:reduce){.live{animation:none}td.f-up,td.f-dn,tr.f-new td{animation:none;outline:1px solid var(--amber)}}
-.tabs{display:flex;gap:2px;margin-left:auto}
-.tabs button{background:none;border:1px solid var(--line2);padding:5px 12px;cursor:pointer;color:var(--dim);letter-spacing:.04em}
-.tabs button[aria-selected=true]{color:#fff;background:var(--accent);border-color:var(--accent);font-weight:700}
-.tabs .n{margin-left:6px;opacity:.85}
+.burger{position:relative;width:36px;height:32px;display:inline-flex;flex-direction:column;justify-content:center;gap:4px;padding:0 9px;background:var(--panel);border:1px solid var(--line2);cursor:pointer}
+.burger span{display:block;height:2px;background:var(--text)}
+.burger:hover{border-color:var(--amber)}
+.burger .dot{position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--amber);border:2px solid var(--bg)}
+.viewname{color:var(--amber);font-weight:700;letter-spacing:.06em;font-size:12px;border:1px solid var(--line2);padding:3px 8px}
+.scrim{position:fixed;inset:0;background:rgba(5,6,10,.6);z-index:40}
+.side{position:fixed;top:0;left:0;bottom:0;width:290px;max-width:86vw;background:var(--panel);border-right:1px solid var(--line2);z-index:45;transform:translateX(-102%);transition:transform .2s ease;display:flex;flex-direction:column;visibility:hidden}
+.side.open{transform:none;visibility:visible}
+@media (prefers-reduced-motion:reduce){.side{transition:none}}
+.side-h{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.side-x{background:none;border:1px solid var(--line2);color:var(--dim);width:32px;height:32px;cursor:pointer;font-size:15px}
+.side nav{display:flex;flex-direction:column;padding:10px}
+.nav-i{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;color:var(--text);padding:12px 12px;cursor:pointer}
+.nav-i:hover{background:var(--rowalt)}
+.nav-i[aria-current=page]{border-left-color:var(--amber);background:rgba(124,58,237,.12)}
+.nav-i .ic{color:var(--amber);width:18px;text-align:center}
+.nav-i .lbl{font-weight:700;letter-spacing:.06em}
+.nav-i .sub{display:block;color:var(--dim);font-size:11px;font-weight:400;letter-spacing:0}
+.nav-i .n{margin-left:auto;min-width:22px;text-align:center;font-size:11px;font-weight:700;padding:1px 6px;border:1px solid var(--line2);color:var(--amber)}
+.nav-i .n:empty{display:none}
+.side-f{margin-top:auto;padding:14px 16px;border-top:1px solid var(--line);color:var(--mute);font-size:11px;line-height:1.6}
 
 /* ticker */
 .tape{overflow:hidden;border-top:1px solid var(--line);background:var(--panel);white-space:nowrap;position:relative}
@@ -86,7 +103,7 @@ td.r{text-align:right}
 td.sym{color:var(--amber);font-weight:600}
 td.sym small{display:block;color:var(--mute);font-weight:400;font-size:11px}
 td.desc{white-space:normal;min-width:240px;max-width:560px}
-html,body{overflow-x:hidden}
+html,body{overflow-x:clip}
 td.c-agency,td.c-loc{max-width:190px;overflow:hidden;text-overflow:ellipsis}
 .wrap{}
 td.desc .t{color:var(--text)}
@@ -157,22 +174,29 @@ footer{color:var(--mute);font-size:11px;padding:12px 16px;border-top:1px solid v
 
 @media (max-width:1500px){.c-agency{display:none}}
 @media (max-width:1100px){.c-agency,.c-bidders{display:none}.stats{grid-template-columns:repeat(3,1fr)}.stat:nth-child(3){border-right:0}}
-@media (max-width:760px){.c-loc,.c-qty,.c-chg,.c-pct,.c-mi,.c-est,.c-cl{display:none}td.sym small{display:none}td,thead th{padding:6px 4px}td.sym{font-size:11.5px}.sig{min-width:0;padding:1px 5px;font-size:10px}td.desc{min-width:0!important}.stat .v{font-size:17px}.det-in{grid-template-columns:1fr}.det-in>section{border-right:0;border-bottom:1px solid var(--line)}td.desc{min-width:0}.tabs{margin-left:0}}
+@media (max-width:760px){.c-loc,.c-qty,.c-chg,.c-pct,.c-mi,.c-est,.c-cl{display:none}td.sym small{display:none}td,thead th{padding:6px 4px}td.sym{font-size:11.5px}.sig{min-width:0;padding:1px 5px;font-size:10px}td.desc{min-width:0!important}.stat .v{font-size:17px}.det-in{grid-template-columns:1fr}.det-in>section{border-right:0;border-bottom:1px solid var(--line)}td.desc{min-width:0}}
 </style>
 </head>
 <body>
 <header id="hdr">
   <div class="mast">
+    <button class="burger" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="side"><span></span><span></span><span></span><i class="dot" id="menuDot" hidden></i></button>
     <div class="brand">UNCLAIMED<small>Government surplus board</small></div>
     <div class="clock" aria-live="polite"><span class="live" id="liveDot" aria-hidden="true"></span><b id="liveTxt">LIVE</b> · GSA feed updated <b id="asof">—</b> · checked <b id="checked">—</b></div>
-    <nav class="tabs" role="tablist" aria-label="Views">
-      <button role="tab" data-view="board" aria-selected="true">BOARD</button>
-      <button role="tab" data-view="watch" aria-selected="false">WATCHLIST<span class="n" id="nWatch"></span></button>
-      <button role="tab" data-view="alerts" aria-selected="false">ALERTS<span class="n" id="nAlerts"></span></button>
-    </nav>
+    <span class="viewname" id="viewName">BOARD</span>
   </div>
   <div class="tape" aria-label="Closing soonest"><div class="tape-in" id="tape"></div></div>
 </header>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="side" id="side" aria-label="Menu">
+  <div class="side-h"><span class="brand">UNCLAIMED</span><button class="side-x" id="sideClose" aria-label="Close menu">✕</button></div>
+  <nav aria-label="Views">
+    <button class="nav-i" data-view="board"><span class="ic" aria-hidden="true">▦</span><span><span class="lbl">BOARD</span><span class="sub">Every open and upcoming lot</span></span><span class="n" id="nBoard"></span></button>
+    <button class="nav-i" data-view="watch"><span class="ic" aria-hidden="true">★</span><span><span class="lbl">WATCHLIST</span><span class="sub">Lots you’re tracking</span></span><span class="n" id="nWatch"></span></button>
+    <button class="nav-i" data-view="alerts"><span class="ic" aria-hidden="true">◉</span><span><span class="lbl">ALERTS</span><span class="sub">Price alerts and matches</span></span><span class="n" id="nAlerts"></span></button>
+  </nav>
+  <div class="side-f">Data: GSA Auctions API. Checked every 5 minutes; this page updates every minute.</div>
+</aside>
 
 <section class="stats" aria-label="Market summary" id="stats"></section>
 
@@ -362,7 +386,9 @@ function tape(){
   const html=t.map(item).join('');
   $('#tape').innerHTML=html+html;
 }
-function badges(){$('#nWatch').textContent=Object.keys(S.watch).length||'';$('#nAlerts').textContent=S.notes.filter(n=>!n.read).length||''}
+function openSide(){const sd=$('#side');sd.classList.add('open');$('#scrim').hidden=false;$('#menuBtn').setAttribute('aria-expanded','true');(sd.querySelector('[aria-current=page]')||sd.querySelector('.nav-i')).focus()}
+function closeSide(refocus=true){$('#side').classList.remove('open');$('#scrim').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');if(refocus)$('#menuBtn').focus()}
+function badges(){const un=S.notes.filter(n=>!n.read).length;$('#nWatch').textContent=Object.keys(S.watch).length||'';$('#nAlerts').textContent=un||'';$('#nBoard').textContent=LOTS.filter(l=>!ended(l)).length||'';$('#menuDot').hidden=!un}
 const FLASH={up:new Set(),dn:new Set(),new:new Set()};
 function paintFlashes(){
   FLASH.up.forEach(id=>document.querySelectorAll(`tr[data-id="${id}"] td.c-bid, tr[data-id="${id}"] td.c-bidders`).forEach(td=>td.classList.add('f-up')));
@@ -371,7 +397,8 @@ function paintFlashes(){
 function render(){
   stats(); badges();
   $('#main').innerHTML=VIEW==='board'?board():VIEW==='watch'?watchView():alertsView();
-  document.querySelectorAll('.tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===VIEW));
+  document.querySelectorAll('.nav-i').forEach(b=>b.dataset.view===VIEW?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  $('#viewName').textContent={board:'BOARD',watch:'WATCHLIST',alerts:'ALERTS'}[VIEW];
   $('#ctl').style.display=VIEW==='alerts'?'none':'';
   document.documentElement.style.setProperty('--hdr',$('#hdr').offsetHeight+'px');
   if(VIEW==='alerts'){S.notes.forEach(n=>n.read=true);save();badges()}
@@ -395,11 +422,14 @@ document.addEventListener('click',e=>{
   const th=e.target.closest('th[data-sort]'); if(th){const k=th.dataset.sort;SORT={k,dir:SORT.k===k?-SORT.dir:(['est','chg','bid','bidders','qty'].includes(k)?-1:1)};render();return}
   const del=e.target.closest('[data-del]'); if(del){S.wants=S.wants.filter(w=>w.id!==del.dataset.del);save();render();return}
   const go=e.target.closest('[data-goto]'); if(go){VIEW='board';OPEN=go.dataset.goto;$('#q').value='';render();document.querySelector(`tr[data-id="${OPEN}"]`)?.scrollIntoView({block:'center'});return}
-  const tab=e.target.closest('[data-view]'); if(tab){VIEW=tab.dataset.view;render();return}
+  if(e.target.closest('#menuBtn')){$('#side').classList.contains('open')?closeSide():openSide();return}
+  if(e.target.closest('#scrim')||e.target.closest('#sideClose')){closeSide();return}
+  const tab=e.target.closest('[data-view]'); if(tab){VIEW=tab.dataset.view;OPEN=null;closeSide(false);render();window.scrollTo({top:0});return}
   if(e.target.closest('tr.det'))return;
   const row=e.target.closest('tr.lot'); if(row){OPEN=OPEN===row.dataset.id?null:row.dataset.id;render();document.querySelector(`tr[data-id="${row.dataset.id}"]`)?.focus({preventScroll:true})}
 });
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('#side').classList.contains('open')){closeSide();return}
   if(e.key!=='Enter'&&e.key!==' ')return;
   const th=e.target.closest&&e.target.closest('th[data-sort]'); if(th){e.preventDefault();th.click();return}
   if(e.target.matches&&e.target.matches('tr.lot')){e.preventDefault();e.target.click()}
